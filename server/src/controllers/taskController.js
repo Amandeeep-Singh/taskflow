@@ -1,32 +1,33 @@
-let tasks = [
-  { id: 1, title: "Learn Express", status: "done" },
-  { id: 2, title: "Build login", status: "todo" },
-];
-let nextId = 3;
+import Task from "../models/Task.js";
+import { httpError } from "../utils/httpError.js";
 
-export const getTasks = (req, res) => {
-  const { status } = req.query;
-  res.json(status ? tasks.filter((t) => t.status === status) : tasks);
+const pick = (obj, keys) =>
+  Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
+
+export const getTasks = async (req, res) => {
+  const filter = {};
+  if (req.query.status) filter.status = req.query.status;
+  const tasks = await Task.find(filter).sort("-createdAt");
+  res.json(tasks);
 };
 
-export const createTask = (req, res) => {
-  const { title } = req.body;
-  if (!title) return res.status(400).json({ message: "Title is required" });
-  const task = { id: nextId++, title, status: "todo" };
-  tasks.push(task);
+export const createTask = async (req, res) => {
+  const task = await Task.create(pick(req.body, ["title", "description", "status"]));
   res.status(201).json(task);
 };
 
-export const updateTask = (req, res) => {
-  const task = tasks.find((t) => t.id === Number(req.params.id));
-  if (!task) return res.status(404).json({ message: "Task not found" });
-  Object.assign(task, req.body);
+export const updateTask = async (req, res) => {
+  const task = await Task.findByIdAndUpdate(
+    req.params.id,
+    pick(req.body, ["title", "description", "status"]),
+    { new: true, runValidators: true }
+  );
+  if (!task) throw httpError(404, "Task not found");
   res.json(task);
 };
 
-export const deleteTask = (req, res) => {
-  const i = tasks.findIndex((t) => t.id === Number(req.params.id));
-  if (i === -1) return res.status(404).json({ message: "Task not found" });
-  tasks.splice(i, 1);
+export const deleteTask = async (req, res) => {
+  const task = await Task.findByIdAndDelete(req.params.id);
+  if (!task) throw httpError(404, "Task not found");
   res.status(204).send();
 };
