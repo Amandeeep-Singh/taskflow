@@ -6,11 +6,30 @@ const FIELDS = ["title", "description", "status", "assignee", "dueDate"];
 const pick = (obj, keys) =>
   Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
 
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export const getTasks = async (req, res) => {
+  const { status, assignee, q } = req.query;
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const limit = Math.min(Number(req.query.limit) || 10, 50);
+  const allowedSort = ["createdAt", "-createdAt", "dueDate", "-dueDate"];
+  const sort = allowedSort.includes(req.query.sort) ? req.query.sort : "-createdAt";
+
   const filter = { board: req.board._id };
-  if (req.query.status) filter.status = req.query.status;
-  const tasks = await Task.find(filter).populate("assignee", "name email").sort("-createdAt");
-  res.json(tasks);
+  if (status) filter.status = status;
+  if (assignee) filter.assignee = assignee;
+  if (q) filter.title = { $regex: escapeRegex(q), $options: "i" };
+
+  const [tasks, total] = await Promise.all([
+    Task.find(filter)
+      .populate("assignee", "name email")
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Task.countDocuments(filter),
+  ]);
+
+  res.json({ page, limit, total, pages: Math.ceil(total / limit), tasks });
 };
 
 export const createTask = async (req, res) => {
