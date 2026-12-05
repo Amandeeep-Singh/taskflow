@@ -5,12 +5,14 @@ import taskRoutes from "./taskRoutes.js";
 import {
   createBoard, getBoards, getBoard, updateBoard, deleteBoard, addMember, getBoardStats,
 } from "../controllers/boardController.js";
+import { validate } from "../middleware/validate.js";
+import { boardSchema } from "../validators/schemas.js";
 
 const router = express.Router();
 
 router.use(protect);
 
-router.route("/").post(createBoard).get(getBoards);
+router.route("/").post(validate(boardSchema), createBoard).get(getBoards);
 
 router
   .route("/:boardId")
