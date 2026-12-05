@@ -15,3 +15,13 @@ button:disabled { opacity: .6; cursor: default; }
 .page { max-width: 900px; margin: 0 auto; padding: 16px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .topbar button { margin-left: 8px; padding: 6px 10px; }
+h2 { margin: 8px 0 12px; }
+a { color: #2563eb; text-decoration: none; }
+
+.row { display: flex; gap: 8px; margin-bottom: 16px; }
+.row input { flex: 1; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.board-card { background: #fff; padding: 16px; border-radius: 10px; display: flex; flex-direction: column;
+              gap: 6px; color: inherit; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.board-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.12); }
