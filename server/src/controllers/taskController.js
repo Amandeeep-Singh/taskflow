@@ -38,6 +38,7 @@ export const createTask = async (req, res) => {
     throw httpError(400, "Assignee must be a member of this board");
 
   const task = await Task.create({ ...data, board: req.board._id, createdBy: req.user._id });
+  req.app.get("io")?.to(String(req.board._id)).emit("task:created", task);
   res.status(201).json(task);
 };
 
@@ -52,11 +53,13 @@ export const updateTask = async (req, res) => {
     { new: true, runValidators: true }
   );
   if (!task) throw httpError(404, "Task not found");
+  req.app.get("io")?.to(String(req.board._id)).emit("task:updated", task);
   res.json(task);
 };
 
 export const deleteTask = async (req, res) => {
   const task = await Task.findOneAndDelete({ _id: req.params.taskId, board: req.board._id });
   if (!task) throw httpError(404, "Task not found");
+  req.app.get("io")?.to(String(req.board._id)).emit("task:deleted", req.params.taskId);
   res.status(204).send();
 };
