@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../api.js";
+import { io } from "socket.io-client";
 
 const COLUMNS = [
   { key: "todo", label: "To Do" },
@@ -56,12 +57,45 @@ export default function Board() {
     load();
   }, [boardId]);
 
+    useEffect(() => {
+    const socket = io(import.meta.env.VITE_API_URL, {
+      auth: { token: localStorage.getItem("token") },
+    });
+
+    // joins on connect, and again after any reconnect
+    socket.on("connect", () => socket.emit("joinBoard", boardId));
+
+    socket.on("task:created", (task) => {
+      setTasks((prev) =>
+        prev.some((t) => t._id === task._id) ? prev : [task, ...prev]
+      );
+    });
+
+    socket.on("task:updated", (task) => {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t._id === task._id
+            ? { ...t, ...task, assignee: t.assignee ?? task.assignee }
+            : t
+        )
+      );
+    });
+
+    socket.on("task:deleted", (taskId) => {
+      setTasks((prev) => prev.filter((t) => t._id !== taskId));
+    });
+
+    return () => socket.disconnect(); // leave the room when you leave the page
+  }, [boardId]);
+
   const addTask = async (e) => {
     e.preventDefault();
     setError("");
     try {
       const { data } = await api.post(`/boards/${boardId}/tasks`, { title });
-      setTasks((prev) => [data, ...prev]);
+      setTasks((prev) =>
+        prev.some((t) => t._id === data._id) ? prev : [data, ...prev]
+      );
       setTitle("");
     } catch (err) {
       handleError(err, "Could not add task");
