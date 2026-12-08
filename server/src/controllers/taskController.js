@@ -50,7 +50,7 @@ export const updateTask = async (req, res) => {
   const task = await Task.findOneAndUpdate(
     { _id: req.params.taskId, board: req.board._id },
     data,
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!task) throw httpError(404, "Task not found");
   req.app.get("io")?.to(String(req.board._id)).emit("task:updated", task);

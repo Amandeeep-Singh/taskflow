@@ -11,7 +11,7 @@ import boardRoutes from "./routes/boardRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
-
+app.set("trust proxy", 1);
 app.use(helmet());                                  // secure HTTP headers
 app.use(cors({ origin: process.env.CLIENT_URL }));  // only your frontend may call the API
 app.use(express.json());
